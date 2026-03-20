@@ -1,0 +1,83 @@
+import React, { useEffect, useState } from "react";
+import { useCurrentUser } from "../context/userContext";
+import axios from "axios";
+import { backendUrl } from "@/utils/backendUrl";
+import { Link } from "react-router-dom";
+import type { AttemptQuizes } from "@/types";
+import { Spinner } from "../ui/spinner";
+
+function AttemptedQuizes() {
+  const [quizes, setQuizes] = useState<AttemptQuizes[]>([]);
+  const { user } = useCurrentUser();
+  const [loading, setLoading] = useState(false);
+  const formatDate = (dateStr: string) => {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString();
+  };
+  useEffect(() => {
+    setLoading(true);
+    const displayResult = async () => {
+      try {
+        const { data } = await axios.get(
+          `${backendUrl}/quiz/quiz-result/${user?.id}`,
+        );
+        setQuizes(data);
+      } catch (error) {
+        console.error("Failed to fetch quizzes:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    displayResult();
+  }, [user?.id]);
+  return (
+    <div className="w-full p-10">
+      <div className="flex justify-center items-center w-full">
+        <h1 className="text-2xl font-bold text-orange-600">Attempted Quizes</h1>
+      </div>
+      {loading ? (
+        <div className="flex justify-center items-center h-40">
+          <Spinner className="sm:h-7 sm:w-7" />
+        </div>
+      ) : (
+        <div className="mt-10">
+          {quizes.length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {quizes.map((quiz) => (
+                <Link
+                  key={quiz.id}
+                  to={`/quiz/result/${quiz.id}`}
+                  className="group rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:border-primary/50 hover:shadow-card"
+                >
+                  <div className="flex items-start justify-between mb-3">
+                    <span className="text-xs text-muted-foreground">
+                      {formatDate(quiz.created_at)}
+                    </span>
+                    <span
+                      className={`${
+                        quiz.difficulty === "easy"
+                          ? "text-green-600"
+                          : quiz.difficulty === "medium"
+                            ? "text-yellow-600"
+                            : "text-red-600"
+                      } font-bold`}
+                    >
+                      {quiz.difficulty}
+                    </span>
+                  </div>
+                  <h3 className="font-semibold mb-2 group-hover:text-primary transition-colors">
+                    {quiz.topic}
+                  </h3>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <h1>No Quiz Attempted</h1>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default AttemptedQuizes;

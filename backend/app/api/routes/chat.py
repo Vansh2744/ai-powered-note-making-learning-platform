@@ -1,0 +1,89 @@
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends, Form
+from pathlib import Path
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_huggingface.embeddings import HuggingFaceEmbeddings
+from langchain_postgres import PGVector
+from dotenv import load_dotenv
+import os
+from app.db.models import EmbeddedDocs
+from sqlalchemy.orm import Session
+from app.db.db import get_db
+import uuid
+from uuid import UUID
+
+load_dotenv()
+
+router = APIRouter(tags=["chat"])
+
+UPLOAD_DIR = Path("uploads")
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-mpnet-base-v2")
+
+vectorstore = PGVector(
+    embeddings=embeddings,
+    collection_name="uploaded_file_data",
+    connection=os.environ.get("POSTGRES_URI"),
+)
+
+
+def load_pdf(path: str):
+    loader = PyPDFLoader(path)
+
+    docs = loader.load()
+
+    return docs
+
+
+def split_docs(docs: list):
+    doc_id = str(uuid.uuid4())
+
+    for doc in docs:
+        doc.metadata["doc_id"] = doc_id
+
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
+    splits = text_splitter.split_documents(docs)
+
+    for split in splits:
+        split.metadata["doc_id"] = doc_id
+
+    return splits, doc_id
+
+
+@router.post("/upload-chat-pdf/")
+async def file_upload(
+    file: UploadFile = File(...),
+    user_id: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    if file.content_type != "application/pdf":
+        raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+
+    contents = await file.read()
+
+    file_path = UPLOAD_DIR / file.filename
+    with open(file_path, "wb") as f:
+        f.write(contents)
+
+    docs = load_pdf(file_path)
+
+    splits, doc_id = split_docs(docs)
+
+    vectorstore.add_documents(splits)
+
+    Path.unlink(file_path)
+
+    db_doc = EmbeddedDocs(doc_name=file.filename, doc_id=doc_id, user_id=user_id)
+    db.add(db_doc)
+    db.commit()
+    db.refresh(db_doc)
+
+    return {"message": "PDF Uploaded Successfully"}
+
+
+@router.get("/get-uploaded-files/{user_id}")
+async def get_files(user_id: UUID, db: Session = Depends(get_db)):
+    files = db.query(EmbeddedDocs).filter(EmbeddedDocs.user_id == user_id).all()
+
+    return files
