@@ -24,7 +24,7 @@ type Message = {
   content: string;
 };
 
-export function Chat() {
+export function ChatWithPDF() {
   const { user } = useCurrentUser();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -302,7 +302,6 @@ export function Chat() {
                 {msg.content === "" &&
                 msg.role === "assistant" &&
                 isStreaming ? (
-                  /* Thinking dots */
                   <div className="flex items-center gap-1 py-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500/60 animate-bounce [animation-delay:0ms]" />
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500/60 animate-bounce [animation-delay:150ms]" />
@@ -325,8 +324,6 @@ export function Chat() {
         )}
         <div ref={messagesEndRef} />
       </div>
-
-      {/* ── Input ── */}
       <div className="flex-shrink-0 flex items-end gap-2 bg-zinc-900 border border-zinc-800 focus-within:border-amber-600/30 rounded-2xl px-4 py-3 transition-colors">
         <textarea
           value={question}

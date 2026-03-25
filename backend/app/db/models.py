@@ -56,13 +56,18 @@ class User(Base, TimestampMixin):
 
 class EmbeddedDocs(Base, TimestampMixin):
     __tablename__ = "embedded_docs"
-
+ 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     doc_name = Column(String, nullable=False)
-    doc_id = Column(String, nullable=False)
-
+    doc_id = Column(String, nullable=False, unique=True, index=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"))
 
+    source_type = Column(String, nullable=True, default="pdf")
+
+    source_url = Column(String, nullable=True)
+
+    source_note_id = Column(String, nullable=True)
+ 
     created_by = relationship("User", back_populates="embedded_docs")
 
 

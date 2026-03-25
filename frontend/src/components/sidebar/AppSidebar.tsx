@@ -4,6 +4,7 @@ import {
   ClipboardCheck,
   MessageCircle,
   BookOpen,
+  Youtube,
 } from "lucide-react";
 
 import {
@@ -20,7 +21,9 @@ import { useCurrentUser } from "../context/userContext";
 const items = [
   { title: "Home", url: "/", icon: Home },
   { title: "Attempted Quizzes", url: "/quiz/attempted", icon: ClipboardCheck },
-  { title: "Chat", url: "/chat", icon: MessageCircle },
+  { title: "Chat with PDF", url: "/chat/pdf", icon: MessageCircle },
+  { title: "Chat with YouTube", url: "/chat/youtube", icon: Youtube },
+  { title: "Chat with Notes", url: "/chat/notes", icon: BookOpen },
 ];
 
 export function AppSidebar() {
@@ -33,7 +36,9 @@ export function AppSidebar() {
           <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20">
             <BookOpen className="w-4 h-4 text-amber-400" />
           </div>
-          <span className="font-semibold text-slate-100 tracking-tight">NoteFlow</span>
+          <span className="font-semibold text-slate-100 tracking-tight">
+            NoteFlow
+          </span>
         </div>
 
         <SidebarGroup className="pt-4">
@@ -56,7 +61,6 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* Logout at bottom */}
         <div className="mt-auto px-4 pb-5 border-t border-slate-800/60 pt-4">
           <button
             onClick={logout}

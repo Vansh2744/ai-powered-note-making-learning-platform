@@ -12,7 +12,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { FileText, Edit3, Trash2, Save, X, Clock, ArrowLeft } from "lucide-react";
+import {
+  FileText,
+  Edit3,
+  Trash2,
+  Save,
+  X,
+  Clock,
+  ArrowLeft,
+} from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import type { Note } from "@/types";
 import axios from "axios";
@@ -28,9 +36,18 @@ export function NoteDetailPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [note, setNote] = useState<Note>({
-    id: "", title: "", content: "", summary: "", created_at: "", updated_at: "",
+    id: "",
+    title: "",
+    content: "",
+    summary: "",
+    created_at: "",
+    updated_at: "",
   });
-  const [editedNote, setEditedNote] = useState({ title: "", summary: "", content: "" });
+  const [editedNote, setEditedNote] = useState({
+    title: "",
+    summary: "",
+    content: "",
+  });
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
@@ -61,7 +78,11 @@ export function NoteDetailPage() {
   };
 
   const handleStartEdit = () => {
-    setEditedNote({ title: note.title, summary: note.summary, content: note.content });
+    setEditedNote({
+      title: note.title,
+      summary: note.summary,
+      content: note.content,
+    });
     setIsEditing(true);
   };
 
@@ -70,9 +91,14 @@ export function NoteDetailPage() {
     setIsSaving(true);
     try {
       const { data } = await axios.put(`${backendUrl}/note/update-note`, {
-        id: note.id, ...editedNote,
+        id: note.id,
+        ...editedNote,
       });
-      setNote((prev) => ({ ...prev, ...editedNote, updated_at: data.updated_at ?? prev.updated_at }));
+      setNote((prev) => ({
+        ...prev,
+        ...editedNote,
+        updated_at: data.updated_at ?? prev.updated_at,
+      }));
       setIsEditing(false);
     } finally {
       setIsSaving(false);
@@ -81,7 +107,11 @@ export function NoteDetailPage() {
 
   const handleCancelEdit = () => {
     setIsEditing(false);
-    setEditedNote({ title: note.title, summary: note.summary, content: note.content });
+    setEditedNote({
+      title: note.title,
+      summary: note.summary,
+      content: note.content,
+    });
   };
 
   if (isLoading) {
@@ -97,11 +127,13 @@ export function NoteDetailPage() {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent className="bg-slate-900 border-slate-800 text-slate-100 max-w-md">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-slate-100">Delete Note</AlertDialogTitle>
+            <AlertDialogTitle className="text-slate-100">
+              Delete Note
+            </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-400">
               Are you sure you want to delete{" "}
-              <span className="font-medium text-slate-200">"{note.title}"</span>?
-              This action cannot be undone.
+              <span className="font-medium text-slate-200">"{note.title}"</span>
+              ? This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -119,7 +151,6 @@ export function NoteDetailPage() {
       </AlertDialog>
 
       <div className="max-w-3xl mx-auto">
-        {/* Top bar */}
         <div className="flex items-center justify-between mb-8 gap-4">
           <button
             onClick={() => navigate(`/folder/${folderId}`)}
@@ -143,7 +174,11 @@ export function NoteDetailPage() {
                   disabled={isSaving}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-sm font-semibold transition-colors"
                 >
-                  {isSaving ? <Spinner className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
+                  {isSaving ? (
+                    <Spinner className="w-3.5 h-3.5" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
                   {isSaving ? "Saving…" : "Save"}
                 </button>
               </>
@@ -166,8 +201,6 @@ export function NoteDetailPage() {
             )}
           </div>
         </div>
-
-        {/* Note title */}
         {!isEditing && (
           <div className="mb-6">
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight leading-tight">
@@ -175,12 +208,16 @@ export function NoteDetailPage() {
             </h1>
             <p className="text-slate-600 text-sm mt-2 flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
-              Last updated {new Date(note.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              Last updated{" "}
+              {new Date(note.updated_at).toLocaleDateString("en-US", {
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+              })}
             </p>
           </div>
         )}
 
-        {/* Summary card */}
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 mb-6">
           <h3 className="flex items-center gap-2 text-xs font-semibold text-amber-400 uppercase tracking-wider mb-3">
             <FileText className="w-3.5 h-3.5" />
@@ -189,15 +226,18 @@ export function NoteDetailPage() {
           {isEditing ? (
             <Textarea
               value={editedNote.summary}
-              onChange={(e) => setEditedNote({ ...editedNote, summary: e.target.value })}
+              onChange={(e) =>
+                setEditedNote({ ...editedNote, summary: e.target.value })
+              }
               className="bg-slate-800 border-slate-700 text-slate-200 placeholder:text-slate-600 resize-none focus:border-amber-500/50 min-h-[80px]"
             />
           ) : (
-            <p className="text-slate-400 text-sm leading-relaxed">{note.summary}</p>
+            <p className="text-slate-400 text-sm leading-relaxed">
+              {note.summary}
+            </p>
           )}
         </div>
 
-        {/* Content */}
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-5 sm:p-8">
           {isEditing ? (
             <div className="space-y-2">
@@ -206,7 +246,9 @@ export function NoteDetailPage() {
               </label>
               <Textarea
                 value={editedNote.content}
-                onChange={(e) => setEditedNote({ ...editedNote, content: e.target.value })}
+                onChange={(e) =>
+                  setEditedNote({ ...editedNote, content: e.target.value })
+                }
                 className="bg-slate-800 border-slate-700 text-slate-200 font-mono text-sm resize-none min-h-[400px] focus:border-amber-500/50"
               />
             </div>
@@ -215,31 +257,47 @@ export function NoteDetailPage() {
               <ReactMarkdown
                 components={{
                   h1: ({ children }) => (
-                    <h1 className="text-2xl font-bold text-slate-100 mb-4 mt-6 first:mt-0 leading-tight">{children}</h1>
+                    <h1 className="text-2xl font-bold text-slate-100 mb-4 mt-6 first:mt-0 leading-tight">
+                      {children}
+                    </h1>
                   ),
                   h2: ({ children }) => (
-                    <h2 className="text-xl font-semibold text-slate-100 mb-3 mt-8 leading-tight">{children}</h2>
+                    <h2 className="text-xl font-semibold text-slate-100 mb-3 mt-8 leading-tight">
+                      {children}
+                    </h2>
                   ),
                   h3: ({ children }) => (
-                    <h3 className="text-base font-semibold text-slate-200 mb-2 mt-5">{children}</h3>
+                    <h3 className="text-base font-semibold text-slate-200 mb-2 mt-5">
+                      {children}
+                    </h3>
                   ),
                   p: ({ children }) => (
-                    <p className="text-slate-400 mb-4 leading-relaxed text-sm">{children}</p>
+                    <p className="text-slate-400 mb-4 leading-relaxed text-sm">
+                      {children}
+                    </p>
                   ),
                   ul: ({ children }) => (
-                    <ul className="list-none mb-4 space-y-1.5 ml-0">{children}</ul>
+                    <ul className="list-none mb-4 space-y-1.5 ml-0">
+                      {children}
+                    </ul>
                   ),
                   ol: ({ children }) => (
-                    <ol className="list-decimal list-inside text-slate-400 mb-4 space-y-1.5 text-sm">{children}</ol>
+                    <ol className="list-decimal list-inside text-slate-400 mb-4 space-y-1.5 text-sm">
+                      {children}
+                    </ol>
                   ),
                   li: ({ children }) => (
                     <li className="text-slate-400 text-sm flex gap-2 items-start">
-                      <span className="text-amber-500 mt-1 flex-shrink-0">•</span>
+                      <span className="text-amber-500 mt-1 flex-shrink-0">
+                        •
+                      </span>
                       <span>{children}</span>
                     </li>
                   ),
                   strong: ({ children }) => (
-                    <strong className="font-semibold text-slate-200">{children}</strong>
+                    <strong className="font-semibold text-slate-200">
+                      {children}
+                    </strong>
                   ),
                   code: ({ children }) => (
                     <code className="bg-slate-800 border border-slate-700 px-1.5 py-0.5 rounded text-xs font-mono text-amber-300">

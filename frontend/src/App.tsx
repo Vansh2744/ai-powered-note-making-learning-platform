@@ -11,8 +11,10 @@ import { NoteDetailPage } from "./components/pages/NoteDetails";
 import { TakeQuizPage } from "./components/pages/TakeQuizPage";
 import { QuizResult } from "./components/pages/QuizResult";
 import AttemptedQuizes from "./components/pages/AttemptedQuizes";
-import { Chat } from "./components/pages/Chat";
+import { ChatWithPDF } from "./components/pages/ChatWithPDF";
 import ProtectedRoute from "./components/ProtectedRoute";
+import { ChatWithYouTube } from "./components/pages/ChatWithYouTube";
+import { ChatWithNotes } from "./components/pages/ChatWithNotes";
 export default function App() {
   return (
     <FolderProvider>
@@ -37,7 +39,9 @@ export default function App() {
           />
           <Route path="/quiz/result/:quizId" element={<QuizResult />} />
           <Route path="/quiz/attempted" element={<AttemptedQuizes />} />
-          <Route path="/chat" element={<Chat />} />
+          <Route path="/chat/pdf" element={<ChatWithPDF />} />
+          <Route path="/chat/youtube" element={<ChatWithYouTube />} />
+          <Route path="/chat/notes" element={<ChatWithNotes />} />
         </Route>
       </Routes>
     </FolderProvider>

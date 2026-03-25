@@ -49,7 +49,9 @@ export function NumberOfQuestionsDialog({ topic }: { topic: string }) {
         <div className="grid gap-5 py-2">
           {/* Count */}
           <div className="grid gap-2">
-            <Label className="text-slate-300 text-sm">Number of Questions</Label>
+            <Label className="text-slate-300 text-sm">
+              Number of Questions
+            </Label>
             <Input
               type="number"
               min={1}
@@ -60,7 +62,6 @@ export function NumberOfQuestionsDialog({ topic }: { topic: string }) {
             />
           </div>
 
-          {/* Difficulty */}
           <div className="grid gap-2">
             <Label className="text-slate-300 text-sm">Difficulty</Label>
             <div className="grid grid-cols-3 gap-2">

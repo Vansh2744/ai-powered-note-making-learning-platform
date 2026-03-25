@@ -18,7 +18,7 @@ import json
 
 load_dotenv()
 
-router = APIRouter(tags=["chat"])
+router = APIRouter(tags=["pdf-chat"])
 
 UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)

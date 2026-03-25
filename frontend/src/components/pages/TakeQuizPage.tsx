@@ -1,7 +1,14 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import type { QuizQuestion } from "@/types";
-import { Loader2, Trophy, ChevronLeft, ChevronRight, CheckCircle2, XCircle } from "lucide-react";
+import {
+  Loader2,
+  Trophy,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import axios from "axios";
 import { backendUrl } from "@/utils/backendUrl";
@@ -42,7 +49,9 @@ export function TakeQuizPage() {
   const handleSubmit = async () => {
     const score = getScore();
     const result = {
-      topic, difficulty, score,
+      topic,
+      difficulty,
+      score,
       user_id: user?.id,
       total_questions: questions.length,
       questions: questions.map((q) => ({
@@ -51,21 +60,24 @@ export function TakeQuizPage() {
         selected_option: q.options[answers[q.id]]?.text ?? "",
         correct_option: q.options[getCorrectOptionIndex(q)]?.text ?? "",
         is_correct: answers[q.id] === getCorrectOptionIndex(q),
-        options: q.options.map((opt) => ({ text: opt.text, is_correct: opt.is_correct })),
+        options: q.options.map((opt) => ({
+          text: opt.text,
+          is_correct: opt.is_correct,
+        })),
       })),
     };
     await axios.post(`${backendUrl}/quiz/store-result/`, result);
     setIsComplete(true);
   };
-
-  /* ─── Results screen ─── */
   if (isComplete) {
     const score = getScore();
     const percentage = Math.round((score / questions.length) * 100);
     const grade =
-      percentage >= 80 ? { label: "Excellent!", color: "text-emerald-400" }
-      : percentage >= 60 ? { label: "Good job!", color: "text-amber-400" }
-      : { label: "Keep practising", color: "text-red-400" };
+      percentage >= 80
+        ? { label: "Excellent!", color: "text-emerald-400" }
+        : percentage >= 60
+          ? { label: "Good job!", color: "text-amber-400" }
+          : { label: "Keep practising", color: "text-red-400" };
 
     return (
       <div className="min-h-full bg-slate-950 px-4 sm:px-8 py-8">
@@ -75,22 +87,28 @@ export function TakeQuizPage() {
             <div className="flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 mx-auto mb-5">
               <Trophy className="w-8 h-8 text-amber-400" />
             </div>
-            <h2 className={`text-2xl font-bold mb-1 ${grade.color}`}>{grade.label}</h2>
-            <p className="text-slate-500 text-sm mb-6 capitalize">{topic} · {difficulty}</p>
+            <h2 className={`text-2xl font-bold mb-1 ${grade.color}`}>
+              {grade.label}
+            </h2>
+            <p className="text-slate-500 text-sm mb-6 capitalize">
+              {topic} · {difficulty}
+            </p>
             <div className="flex items-center justify-center gap-6">
               <div>
-                <p className="text-4xl font-bold text-slate-100">{percentage}%</p>
+                <p className="text-4xl font-bold text-slate-100">
+                  {percentage}%
+                </p>
                 <p className="text-xs text-slate-600 mt-1">Score</p>
               </div>
               <div className="w-px h-12 bg-slate-800" />
               <div>
-                <p className="text-4xl font-bold text-slate-100">{score}/{questions.length}</p>
+                <p className="text-4xl font-bold text-slate-100">
+                  {score}/{questions.length}
+                </p>
                 <p className="text-xs text-slate-600 mt-1">Correct</p>
               </div>
             </div>
           </div>
-
-          {/* Question breakdown */}
           <div className="space-y-3">
             {questions.map((q, i) => {
               const isCorrect = answers[q.id] === getCorrectOptionIndex(q);
@@ -101,14 +119,15 @@ export function TakeQuizPage() {
                     "rounded-xl border p-4 space-y-2 transition-colors",
                     isCorrect
                       ? "border-emerald-800/50 bg-emerald-900/10"
-                      : "border-red-800/50 bg-red-900/10"
+                      : "border-red-800/50 bg-red-900/10",
                   )}
                 >
                   <div className="flex items-start gap-2.5">
-                    {isCorrect
-                      ? <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
-                      : <XCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
-                    }
+                    {isCorrect ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-red-400 mt-0.5 flex-shrink-0" />
+                    )}
                     <p className="text-sm font-medium text-slate-200">
                       {i + 1}. {q.question}
                     </p>
@@ -116,13 +135,20 @@ export function TakeQuizPage() {
                   <div className="pl-6.5 space-y-1 text-xs">
                     <p className="text-slate-500">
                       Your answer:{" "}
-                      <span className={isCorrect ? "text-emerald-400" : "text-red-400"}>
+                      <span
+                        className={
+                          isCorrect ? "text-emerald-400" : "text-red-400"
+                        }
+                      >
                         {q.options[answers[q.id]]?.text}
                       </span>
                     </p>
                     {!isCorrect && (
                       <p className="text-slate-500">
-                        Correct: <span className="text-emerald-400">{q.options[getCorrectOptionIndex(q)]?.text}</span>
+                        Correct:{" "}
+                        <span className="text-emerald-400">
+                          {q.options[getCorrectOptionIndex(q)]?.text}
+                        </span>
                       </p>
                     )}
                   </div>
@@ -141,8 +167,6 @@ export function TakeQuizPage() {
       </div>
     );
   }
-
-  /* ─── Loading screen ─── */
   if (questions.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] bg-slate-950 gap-4">
@@ -163,7 +187,9 @@ export function TakeQuizPage() {
         {/* Progress */}
         <div className="space-y-2">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-500 capitalize">{topic} · {difficulty}</span>
+            <span className="text-slate-500 capitalize">
+              {topic} · {difficulty}
+            </span>
             <span className="text-slate-400 font-medium">
               {currentIndex + 1} / {questions.length}
             </span>
@@ -171,12 +197,12 @@ export function TakeQuizPage() {
           <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-amber-500 rounded-full transition-all duration-300"
-              style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+              style={{
+                width: `${((currentIndex + 1) / questions.length) * 100}%`,
+              }}
             />
           </div>
         </div>
-
-        {/* Question card */}
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 sm:p-8">
           <p className="text-sm font-medium text-amber-400 mb-4">
             Question {currentIndex + 1}
@@ -194,11 +220,13 @@ export function TakeQuizPage() {
                   "w-full text-left px-4 py-3 rounded-xl border text-sm transition-all duration-150",
                   selectedAnswer === idx
                     ? "border-amber-500/60 bg-amber-500/10 text-amber-200"
-                    : "border-slate-800 bg-slate-800/30 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60"
+                    : "border-slate-800 bg-slate-800/30 text-slate-300 hover:border-slate-700 hover:bg-slate-800/60",
                 )}
               >
-                <span className="inline-flex items-center justify-center w-5 h-5 rounded-full border text-xs mr-3 flex-shrink-0
-                  border-current opacity-60">
+                <span
+                  className="inline-flex items-center justify-center w-5 h-5 rounded-full border text-xs mr-3 flex-shrink-0
+                  border-current opacity-60"
+                >
                   {String.fromCharCode(65 + idx)}
                 </span>
                 {opt.text}
@@ -206,8 +234,6 @@ export function TakeQuizPage() {
             ))}
           </div>
         </div>
-
-        {/* Navigation */}
         <div className="flex items-center justify-between gap-3">
           <button
             disabled={currentIndex === 0}
@@ -217,8 +243,6 @@ export function TakeQuizPage() {
             <ChevronLeft className="w-4 h-4" />
             Previous
           </button>
-
-          {/* Dot indicators */}
           <div className="hidden sm:flex items-center gap-1">
             {questions.map((_, i) => (
               <button
@@ -229,8 +253,8 @@ export function TakeQuizPage() {
                   i === currentIndex
                     ? "bg-amber-500 w-4"
                     : answers[questions[i].id] !== undefined
-                    ? "bg-slate-600"
-                    : "bg-slate-800"
+                      ? "bg-slate-600"
+                      : "bg-slate-800",
                 )}
               />
             ))}

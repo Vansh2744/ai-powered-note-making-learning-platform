@@ -138,7 +138,6 @@ export function CreateFromYouTube() {
               </div>
             </div>
 
-            {/* Generate button */}
             <button
               onClick={handleGenerateContent}
               disabled={isGenerating}

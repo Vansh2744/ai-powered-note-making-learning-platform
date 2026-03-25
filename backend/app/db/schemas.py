@@ -141,7 +141,7 @@ class OptionResponse(BaseModel):
     is_correct: bool
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class QuestionResponse(BaseModel):
@@ -154,7 +154,7 @@ class QuestionResponse(BaseModel):
     options: List[OptionResponse]
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 
 class QuizResultResponse(BaseModel):
@@ -167,4 +167,4 @@ class QuizResultResponse(BaseModel):
     questions: List[QuestionResponse]
 
     class Config:
-        orm_mode = True
+        from_attributes = True

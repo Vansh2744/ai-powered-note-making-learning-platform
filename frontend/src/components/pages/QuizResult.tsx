@@ -88,8 +88,6 @@ export function QuizResult() {
               {quiz.difficulty}
             </span>
           </div>
-
-          {/* Score display */}
           <div className="flex items-center justify-center gap-8">
             <div>
               <p className={`text-5xl font-bold ${grade.color}`}>
@@ -112,8 +110,6 @@ export function QuizResult() {
             {grade.label}
           </p>
         </div>
-
-        {/* Questions */}
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider px-1">
             Question Review
@@ -146,8 +142,6 @@ export function QuizResult() {
                   Q{index + 1}. {q.question}
                 </p>
               </div>
-
-              {/* Options */}
               <div className="pl-9 space-y-2">
                 {q.options?.map((opt, optIndex) => {
                   const isCorrect = opt.option_text === q.correct_option;
@@ -181,8 +175,6 @@ export function QuizResult() {
                   );
                 })}
               </div>
-
-              {/* Explanation */}
               {q.explanation && (
                 <div className="pl-9">
                   <div className="flex items-start gap-2 bg-blue-900/10 border border-blue-800/30 rounded-lg p-3">
