@@ -31,48 +31,55 @@ function AttemptedQuizes() {
     displayResult();
   }, [user?.id]);
   return (
-    <div className="w-full p-10">
+    <div className="w-full min-h-screen bg-gradient-to-br from-black via-gray-900 to-gray-800 p-10 text-white">
       <div className="flex justify-center items-center w-full">
-        <h1 className="text-2xl font-bold text-orange-600">Attempted Quizes</h1>
+        <h1 className="text-3xl font-bold text-indigo-400">
+          Attempted Quizzes 📊
+        </h1>
       </div>
+
       {loading ? (
         <div className="flex justify-center items-center h-40">
-          <Spinner className="sm:h-7 sm:w-7" />
+          <Spinner className="h-8 w-8" />
         </div>
       ) : (
         <div className="mt-10">
           {quizes.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {quizes.map((quiz) => (
                 <Link
                   key={quiz.id}
                   to={`/quiz/result/${quiz.id}`}
-                  className="group rounded-xl border border-border bg-card p-5 transition-all duration-300 hover:border-primary/50 hover:shadow-card"
+                  className="group rounded-2xl p-5 bg-white/5 border border-white/10 backdrop-blur-lg hover:scale-[1.02] hover:shadow-xl transition-all duration-300"
                 >
                   <div className="flex items-start justify-between mb-3">
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-gray-400">
                       {formatDate(quiz.created_at)}
                     </span>
+
                     <span
-                      className={`${
+                      className={`text-sm font-bold ${
                         quiz.difficulty === "easy"
-                          ? "text-green-600"
+                          ? "text-green-400"
                           : quiz.difficulty === "medium"
-                            ? "text-yellow-600"
-                            : "text-red-600"
-                      } font-bold`}
+                            ? "text-yellow-400"
+                            : "text-red-400"
+                      }`}
                     >
                       {quiz.difficulty}
                     </span>
                   </div>
-                  <h3 className="font-semibold mb-2 group-hover:text-primary transition-colors">
+
+                  <h3 className="text-lg font-semibold group-hover:text-indigo-400 transition-colors">
                     {quiz.topic}
                   </h3>
                 </Link>
               ))}
             </div>
           ) : (
-            <h1>No Quiz Attempted</h1>
+            <h1 className="text-center text-gray-400 mt-10">
+              No Quiz Attempted 😕
+            </h1>
           )}
         </div>
       )}

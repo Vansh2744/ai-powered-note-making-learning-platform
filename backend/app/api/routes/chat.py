@@ -11,6 +11,10 @@ from sqlalchemy.orm import Session
 from app.db.db import get_db
 import uuid
 from uuid import UUID
+from fastapi.responses import StreamingResponse
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_groq import ChatGroq 
+import json
 
 load_dotenv()
 
@@ -20,6 +24,7 @@ UPLOAD_DIR = Path("uploads")
 UPLOAD_DIR.mkdir(exist_ok=True)
 
 embeddings = HuggingFaceEmbeddings(model_name="sentence-transformers/all-mpnet-base-v2")
+llm = ChatGroq(model="llama-3.3-70b-versatile", streaming=True)
 
 vectorstore = PGVector(
     embeddings=embeddings,
@@ -86,4 +91,54 @@ async def file_upload(
 async def get_files(user_id: UUID, db: Session = Depends(get_db)):
     files = db.query(EmbeddedDocs).filter(EmbeddedDocs.user_id == user_id).all()
 
+    return files
+
+
+@router.post("/chat-with-pdf/")
+async def chat_with_pdf(
+    question: str = Form(...),
+    user_id: str = Form(...),
+    doc_id: str = Form(...),         
+    db: Session = Depends(get_db),
+):
+    doc = (
+        db.query(EmbeddedDocs)
+        .filter(EmbeddedDocs.doc_id == doc_id, EmbeddedDocs.user_id == user_id)
+        .first()
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    results = vectorstore.similarity_search(
+        question,
+        k=5,
+        filter={"doc_id": doc_id},
+    )
+
+    if not results:
+        raise HTTPException(status_code=404, detail="No relevant content found")
+
+    context = "\n\n".join([doc.page_content for doc in results])
+
+    system_prompt = (
+        "You are a helpful assistant. Answer the user's question using ONLY "
+        "the context below. If the answer is not in the context, say so.\n\n"
+        f"Context:\n{context}"
+    )
+
+    async def generate():
+        async for chunk in llm.astream([
+            SystemMessage(content=system_prompt),
+            HumanMessage(content=question),
+        ]):
+            if chunk.content:
+                yield f"data: {json.dumps({'content': chunk.content})}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
+
+
+@router.get("/get-uploaded-files/{user_id}")
+async def get_files(user_id: UUID, db: Session = Depends(get_db)):
+    files = db.query(EmbeddedDocs).filter(EmbeddedDocs.user_id == user_id).all()
     return files

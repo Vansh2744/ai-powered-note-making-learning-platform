@@ -1,15 +1,8 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Sparkles,
-  Loader2,
-  Check,
-  ArrowRight,
-  FileText,
-} from "lucide-react";
+import { Sparkles, Loader2, FileText, ArrowLeft } from "lucide-react";
 import axios from "axios";
 import { backendUrl } from "@/utils/backendUrl";
 import { useCurrentUser } from "../context/userContext";
@@ -25,33 +18,25 @@ export function CreateFromTopic() {
     content: "",
     summary: "",
   });
-
   const { id } = useParams();
   const { user } = useCurrentUser();
 
   const handleGenerate = async () => {
-    if (!topic.trim()) {
-      console.error("Please enter a topic");
-      return;
-    }
-
+    if (!topic.trim()) return;
     setIsGenerating(true);
-
-    const res = await axios.post(`${backendUrl}/note/generate-note/`, {
-      topic,
-    });
-
-    console.log(res);
-
-    const content = {
-      title: res.data.title,
-      content: res.data.content,
-      summary: res.data.summary,
-    };
-
-    setGeneratedContent(content);
-    setPreviewMode(true);
-    setIsGenerating(false);
+    try {
+      const res = await axios.post(`${backendUrl}/note/generate-note/`, {
+        topic,
+      });
+      setGeneratedContent({
+        title: res.data.title,
+        content: res.data.content,
+        summary: res.data.summary,
+      });
+      setPreviewMode(true);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   const handleSaveNote = async () => {
@@ -59,7 +44,7 @@ export function CreateFromTopic() {
     try {
       await axios.post(`${backendUrl}/note/create/`, {
         ...generatedContent,
-        user_id: user.id,
+        user_id: user?.id,
         folder_id: id,
       });
       navigate(`/folder/${id}`);
@@ -70,83 +55,115 @@ export function CreateFromTopic() {
     }
   };
 
+  const tips = [
+    "Be specific — 'React Hooks' over 'React'",
+    "Add context like 'for beginners' or 'advanced'",
+    "Specify depth — 'brief overview' or 'deep dive'",
+  ];
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in py-10">
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-3">
-          <Sparkles className="h-8 w-8 text-primary" />
-          Create from Topic
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Enter a topic and let AI generate detailed notes for you
-        </p>
-      </div>
-
-      {!previewMode ? (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-            <div>
-              <label className="text-sm font-medium mb-2 block">
-                Enter Topic
-              </label>
-              <Input
-                placeholder="e.g., Quantum Computing, Machine Learning Basics, World War II..."
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                className="text-lg"
-              />
-            </div>
-
-            <Button
-              size="lg"
-              className="w-full"
-              onClick={handleGenerate}
-              disabled={isGenerating || !topic.trim()}
-            >
-              {isGenerating ? (
-                <>
-                  <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                  Generating Notes...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-5 w-5 mr-2" />
-                  Generate Note
-                </>
-              )}
-            </Button>
+    <div className="min-h-full bg-slate-950 px-4 sm:px-8 py-8">
+      <div className="max-w-2xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-8">
+          <button
+            onClick={() => navigate(`/folder/${id}`)}
+            className="flex items-center gap-1.5 text-slate-500 hover:text-slate-300 text-sm transition-colors mr-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+            <Sparkles className="w-5 h-5 text-cyan-400" />
           </div>
-          <div className="rounded-xl border border-border bg-card/50 p-6">
-            <h3 className="font-medium mb-3 flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              Tips for Better Notes
-            </h3>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li>
-                • Be specific with your topic (e.g., "React Hooks" instead of
-                just "React")
-              </li>
-              <li>• Add context like "for beginners" or "advanced concepts"</li>
-              <li>
-                • You can specify the depth: "brief overview" or "detailed
-                analysis"
-              </li>
-            </ul>
+          <div>
+            <h1 className="text-xl font-bold text-slate-100 tracking-tight">
+              Create from Topic
+            </h1>
+            <p className="text-slate-500 text-sm">
+              AI-generated notes on any subject
+            </p>
           </div>
         </div>
-      ) : (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-primary/50 bg-card p-6 shadow-glow">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <span className="text-sm text-primary font-medium flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
-                AI Generated Preview
-              </span>
+
+        {!previewMode ? (
+          <div className="space-y-5">
+            {/* Input card */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 space-y-4">
+              <div>
+                <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5 block">
+                  Topic
+                </label>
+                <Input
+                  placeholder="e.g. Quantum Computing, Machine Learning, World War II…"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  onKeyDown={(e) =>
+                    e.key === "Enter" &&
+                    !isGenerating &&
+                    topic.trim() &&
+                    handleGenerate()
+                  }
+                  className="bg-slate-800 border-slate-700 text-slate-100 placeholder:text-slate-600 text-base focus:border-cyan-500/50 h-11"
+                />
+              </div>
+              <button
+                onClick={handleGenerate}
+                disabled={isGenerating || !topic.trim()}
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 text-sm font-semibold transition-colors"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Generating
+                    Notes…
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" /> Generate Note
+                  </>
+                )}
+              </button>
             </div>
 
-            <div className="space-y-4">
+            {/* Tips */}
+            <div className="rounded-xl border border-slate-800 bg-slate-900/30 p-5">
+              <h3 className="flex items-center gap-2 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                <FileText className="w-3.5 h-3.5" />
+                Tips for Better Notes
+              </h3>
+              <ul className="space-y-2">
+                {tips.map((tip, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2 text-sm text-slate-600"
+                  >
+                    <span className="text-cyan-600 mt-0.5">•</span>
+                    {tip}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            {/* AI badge */}
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 text-xs font-medium text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-3 py-1.5 rounded-full">
+                <Sparkles className="w-3 h-3" />
+                AI Generated Preview
+              </span>
+              <button
+                onClick={() => setPreviewMode(false)}
+                className="text-xs text-slate-600 hover:text-slate-400 transition-colors"
+              >
+                ← Back to topic
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-6 space-y-5">
               <div>
-                <label className="text-sm font-medium mb-2 block">Title</label>
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
+                  Title
+                </label>
                 <Input
                   value={generatedContent.title}
                   onChange={(e) =>
@@ -155,11 +172,11 @@ export function CreateFromTopic() {
                       title: e.target.value,
                     })
                   }
+                  className="bg-slate-800 border-slate-700 text-slate-100 focus:border-cyan-500/50"
                 />
               </div>
-
               <div>
-                <label className="text-sm font-medium mb-2 block">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
                   Summary
                 </label>
                 <Textarea
@@ -170,12 +187,11 @@ export function CreateFromTopic() {
                       summary: e.target.value,
                     })
                   }
-                  className="min-h-[80px]"
+                  className="bg-slate-800 border-slate-700 text-slate-100 resize-none min-h-[80px] focus:border-cyan-500/50"
                 />
               </div>
-
               <div>
-                <label className="text-sm font-medium mb-2 block">
+                <label className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 block">
                   Content (Markdown)
                 </label>
                 <Textarea
@@ -186,19 +202,27 @@ export function CreateFromTopic() {
                       content: e.target.value,
                     })
                   }
-                  className="min-h-[300px] font-mono text-sm"
+                  className="bg-slate-800 border-slate-700 text-slate-100 font-mono text-sm resize-none min-h-[320px] focus:border-cyan-500/50"
                 />
               </div>
             </div>
-          </div>
 
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Button className="flex-1" onClick={handleSaveNote}>
-              {isSaving ? "saving..." : "Save Note"}
-            </Button>
+            <button
+              onClick={handleSaveNote}
+              disabled={isSaving}
+              className="flex items-center justify-center gap-2 w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 text-sm font-semibold transition-colors"
+            >
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Saving…
+                </>
+              ) : (
+                "Save Note"
+              )}
+            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

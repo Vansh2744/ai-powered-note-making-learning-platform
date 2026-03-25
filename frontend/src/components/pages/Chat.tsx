@@ -1,210 +1,371 @@
-import { useState, useRef } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Upload, FileText, Loader2, Sparkles } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import {
+  Upload,
+  FileText,
+  Loader2,
+  Send,
+  ChevronDown,
+  Sparkles,
+  Bot,
+  User,
+} from "lucide-react";
 import axios from "axios";
 import { useCurrentUser } from "../context/userContext";
 import { backendUrl } from "@/utils/backendUrl";
 
+type UploadedFile = {
+  id: string;
+  doc_name: string;
+  doc_id: string;
+};
+
+type Message = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 export function Chat() {
-  const navigate = useNavigate();
   const { user } = useCurrentUser();
-
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [selectedDocId, setSelectedDocId] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [isProcessed, setIsProcessed] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
-  const [previewMode, setPreviewMode] = useState(false);
-  const [generatedContent, setGeneratedContent] = useState({
-    title: "",
-    content: "",
-    summary: "",
-  });
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [question, setQuestion] = useState("");
+  const [isStreaming, setIsStreaming] = useState(false);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0];
-    if (selectedFile) {
-      if (selectedFile.type !== "application/pdf") {
-        console.error("Please select a PDF file");
-        return;
-      }
+  useEffect(() => {
+    fetchUploadedFiles();
+  }, []);
 
-      setFile(selectedFile);
-    }
-  };
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
-  const handleUpload = async () => {
-    if (!file) return;
-
-    setIsUploading(true);
-
-    setIsUploading(false);
-    setIsProcessed(true);
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("user_id", user!.id);
-    const res = await axios.post(`${backendUrl}/upload-chat-pdf`, formData);
-
-    console.log(res);
-  };
-
-  const fetchUploadFiles = async () => {
+  const fetchUploadedFiles = async () => {
     try {
       const { data } = await axios.get(
         `${backendUrl}/get-uploaded-files/${user?.id}`,
       );
-      console.log(data);
-    } catch (error) {
-      console.error(error);
+      setUploadedFiles(data);
+      if (data.length > 0) setSelectedDocId(data[0].doc_id);
+    } catch (e) {
+      console.error(e);
     }
   };
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (f?.type === "application/pdf") setFile(f);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f?.type === "application/pdf") setFile(f);
+  };
+
+  const handleUpload = async () => {
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("user_id", user!.id);
+      await axios.post(`${backendUrl}/upload-chat-pdf/`, formData);
+      setFile(null);
+      await fetchUploadedFiles();
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleSend = async () => {
+    if (!question.trim() || !selectedDocId || isStreaming) return;
+
+    const userMsg: Message = { role: "user", content: question };
+    setMessages((prev) => [...prev, userMsg]);
+    setQuestion("");
+    setIsStreaming(true);
+    setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+
+    try {
+      const formData = new FormData();
+      formData.append("question", userMsg.content);
+      formData.append("user_id", user!.id);
+      formData.append("doc_id", selectedDocId);
+
+      const response = await fetch(`${backendUrl}/chat-with-pdf/`, {
+        method: "POST",
+        body: formData,
+      });
+
+      const reader = response.body!.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = decoder.decode(value).split("\n");
+        for (const line of lines) {
+          if (line.startsWith("data: ")) {
+            const data = line.slice(6);
+            if (data === "[DONE]") break;
+            try {
+              const { content } = JSON.parse(data);
+              setMessages((prev) => {
+                const updated = [...prev];
+                updated[updated.length - 1].content += content;
+                return updated;
+              });
+            } catch {}
+          }
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsStreaming(false);
+    }
+  };
+
+  const selectedDoc = uploadedFiles.find((f) => f.doc_id === selectedDocId);
+
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fade-in p-10">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-3">
-          <Upload className="h-8 w-8 text-accent" />
-          Upload PDF
+    <div className="flex flex-col h-screen w-full max-w-3xl mx-auto px-4 py-6 gap-4 bg-zinc-950 text-zinc-100">
+      <div className="flex items-center justify-between flex-shrink-0">
+        <h1 className="flex items-center gap-2.5 text-xl font-semibold text-zinc-100">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex-shrink-0">
+            <Sparkles className="w-4 h-4 text-amber-950" />
+          </span>
+          PDF Chat
         </h1>
-        <p className="text-muted-foreground mt-1">
-          Generate structured notes of pdf
-        </p>
+
+        {uploadedFiles.length > 0 && (
+          <div className="relative">
+            <select
+              value={selectedDocId}
+              onChange={(e) => {
+                setSelectedDocId(e.target.value);
+                setMessages([]);
+              }}
+              className="appearance-none bg-zinc-900 border border-zinc-800 text-zinc-300 text-sm pl-3 pr-8 py-2 rounded-xl cursor-pointer outline-none transition-colors hover:border-zinc-700 focus:border-amber-600/50 max-w-[220px] truncate"
+            >
+              {uploadedFiles.map((f) => (
+                <option key={f.doc_id} value={f.doc_id}>
+                  {f.doc_name}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-500 w-3.5 h-3.5" />
+          </div>
+        )}
       </div>
 
-      {!isProcessed ? (
-        /* Upload Section */
-        <div className="rounded-xl border border-border bg-card p-6 space-y-6">
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-border rounded-xl p-12 text-center cursor-pointer transition-all hover:border-primary/50 hover:bg-secondary/50"
-          >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".pdf"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-            {file ? (
-              <div className="space-y-2">
-                <FileText className="h-12 w-12 text-accent mx-auto" />
-                <p className="font-medium">{file.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {(file.size / 1024 / 1024).toFixed(2)} MB
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Upload className="h-12 w-12 text-muted-foreground mx-auto" />
-                <p className="font-medium">Click to upload PDF</p>
-                <p className="text-sm text-muted-foreground">
-                  or drag and drop your file here
-                </p>
+      {/* ── Upload strip ── */}
+      <div
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+        onClick={() => !file && fileInputRef.current?.click()}
+        className={[
+          "flex items-center gap-3 flex-shrink-0 rounded-xl border border-dashed px-4 py-3 cursor-pointer transition-all",
+          dragOver
+            ? "border-amber-500/40 bg-amber-950/20"
+            : file
+              ? "border-amber-600/30 bg-amber-950/10"
+              : "border-zinc-800 bg-zinc-900/60 hover:border-zinc-700",
+        ].join(" ")}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".pdf"
+          onChange={handleFileSelect}
+          className="hidden"
+        />
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            fileInputRef.current?.click();
+          }}
+          className="flex items-center gap-1.5 text-xs font-medium text-zinc-300 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 hover:border-zinc-600 px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap flex-shrink-0"
+        >
+          <Upload className="w-3.5 h-3.5" />
+          Choose PDF
+        </button>
+
+        <span
+          className={`text-sm flex-1 truncate ${file ? "text-zinc-300" : "text-zinc-600"}`}
+        >
+          {file ? file.name : "or drag & drop a PDF here"}
+        </span>
+
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            handleUpload();
+          }}
+          disabled={!file || isUploading}
+          className="flex items-center gap-1.5 text-xs font-medium text-amber-950 bg-gradient-to-br from-amber-400 to-amber-600 hover:opacity-90 px-3 py-1.5 rounded-lg transition-opacity disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap flex-shrink-0"
+        >
+          {isUploading ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" /> Processing…
+            </>
+          ) : (
+            <>
+              <Upload className="w-3.5 h-3.5" /> Upload
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* ── Messages ── */}
+      <div className="flex-1 overflow-y-auto flex flex-col gap-5 pr-1 min-h-0">
+        {messages.length === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center gap-4 py-16 text-zinc-600">
+            <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-zinc-900 border border-zinc-800">
+              <FileText className="w-7 h-7 text-zinc-700" />
+            </div>
+            <p className="text-lg font-medium text-zinc-500">
+              {selectedDoc
+                ? `Chat with "${selectedDoc.doc_name}"`
+                : "No document selected"}
+            </p>
+            <p className="text-sm text-center max-w-xs leading-relaxed text-zinc-600">
+              {selectedDoc
+                ? "Ask anything — summaries, key facts, explanations, or comparisons."
+                : "Upload a PDF above or select one from your library to get started."}
+            </p>
+            {selectedDoc && (
+              <div className="flex flex-wrap gap-2 justify-center mt-1">
+                {[
+                  "Summarise this document",
+                  "What are the key takeaways?",
+                  "List the main topics",
+                ].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setQuestion(s)}
+                    className="text-xs text-zinc-500 bg-zinc-900 border border-zinc-800 hover:border-zinc-700 hover:text-zinc-300 px-3.5 py-1.5 rounded-full transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
               </div>
             )}
           </div>
-
-          <Button
-            size="lg"
-            className="w-full"
-            onClick={handleUpload}
-            disabled={!file || isUploading}
-          >
-            {isUploading ? (
-              <>
-                <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                Processing PDF...
-              </>
-            ) : (
-              <>
-                <Upload className="h-5 w-5 mr-2" />
-                Upload & Process
-              </>
-            )}
-          </Button>
-        </div>
-      ) : !previewMode ? (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-border bg-card p-4 flex flex-col items-center gap-5">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-accent/10">
-              <FileText className="h-6 w-6 text-accent" />
-            </div>
-            <div className="flex-1">
-              <p className="font-medium">{file?.name}</p>
-              <p className="text-sm text-muted-foreground">
-                PDF processed and ready
-              </p>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          <div className="rounded-xl border border-accent/50 bg-card p-6 shadow-lg">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm text-accent font-medium flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
-                AI Generated from PDF
-              </span>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="text-sm font-medium mb-2 block">Title</label>
-                <Input
-                  value={generatedContent.title}
-                  onChange={(e) =>
-                    setGeneratedContent({
-                      ...generatedContent,
-                      title: e.target.value,
-                    })
-                  }
-                />
+        ) : (
+          messages.map((msg, i) => (
+            <div
+              key={i}
+              className={`flex gap-3 items-start ${
+                msg.role === "user" ? "flex-row-reverse" : ""
+              }`}
+            >
+              {/* Avatar */}
+              <div
+                className={[
+                  "flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg mt-0.5",
+                  msg.role === "assistant"
+                    ? "bg-amber-950/40 border border-amber-600/20"
+                    : "bg-zinc-800 border border-zinc-700",
+                ].join(" ")}
+              >
+                {msg.role === "assistant" ? (
+                  <Bot className="w-3.5 h-3.5 text-amber-500" />
+                ) : (
+                  <User className="w-3.5 h-3.5 text-zinc-500" />
+                )}
               </div>
 
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Summary
-                </label>
-                <Textarea
-                  value={generatedContent.summary}
-                  onChange={(e) =>
-                    setGeneratedContent({
-                      ...generatedContent,
-                      summary: e.target.value,
-                    })
-                  }
-                  className="min-h-[80px]"
-                />
-              </div>
-
-              <div>
-                <label className="text-sm font-medium mb-2 block">
-                  Content (Markdown)
-                </label>
-                <Textarea
-                  value={generatedContent.content}
-                  onChange={(e) =>
-                    setGeneratedContent({
-                      ...generatedContent,
-                      content: e.target.value,
-                    })
-                  }
-                  className="min-h-[300px] font-mono text-sm"
-                />
+              {/* Bubble */}
+              <div
+                className={[
+                  "max-w-[78%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap",
+                  msg.role === "user"
+                    ? "bg-zinc-800 border border-zinc-700 text-zinc-200 rounded-tr-sm"
+                    : "bg-zinc-900/80 border border-zinc-800 text-zinc-200 rounded-tl-sm",
+                ].join(" ")}
+              >
+                {msg.content === "" &&
+                msg.role === "assistant" &&
+                isStreaming ? (
+                  /* Thinking dots */
+                  <div className="flex items-center gap-1 py-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/60 animate-bounce [animation-delay:0ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/60 animate-bounce [animation-delay:150ms]" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500/60 animate-bounce [animation-delay:300ms]" />
+                  </div>
+                ) : (
+                  <>
+                    {msg.content}
+                    {msg.role === "assistant" &&
+                      isStreaming &&
+                      i === messages.length - 1 &&
+                      msg.content && (
+                        <span className="inline-block w-0.5 h-3.5 bg-amber-500 ml-0.5 align-middle rounded-sm animate-pulse" />
+                      )}
+                  </>
+                )}
               </div>
             </div>
-          </div>
-        </div>
-      )}
-      <div>
-        <Button onClick={fetchUploadFiles}>Fetch Files</Button>
+          ))
+        )}
+        <div ref={messagesEndRef} />
       </div>
+
+      {/* ── Input ── */}
+      <div className="flex-shrink-0 flex items-end gap-2 bg-zinc-900 border border-zinc-800 focus-within:border-amber-600/30 rounded-2xl px-4 py-3 transition-colors">
+        <textarea
+          value={question}
+          rows={1}
+          onChange={(e) => {
+            setQuestion(e.target.value);
+            e.target.style.height = "auto";
+            e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              handleSend();
+            }
+          }}
+          placeholder={
+            selectedDoc
+              ? `Ask about "${selectedDoc.doc_name}"…`
+              : "Select a PDF to start chatting"
+          }
+          disabled={!selectedDocId || isStreaming}
+          className="flex-1 bg-transparent border-none outline-none resize-none text-sm text-zinc-100 placeholder:text-zinc-600 leading-relaxed min-h-[22px] max-h-[120px] caret-amber-500 disabled:opacity-50"
+        />
+        <button
+          onClick={handleSend}
+          disabled={!question.trim() || !selectedDocId || isStreaming}
+          className="flex-shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 hover:opacity-90 active:scale-95 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
+        >
+          {isStreaming ? (
+            <Loader2 className="w-4 h-4 text-amber-950 animate-spin" />
+          ) : (
+            <Send className="w-4 h-4 text-amber-950" />
+          )}
+        </button>
+      </div>
+
+      <p className="flex-shrink-0 text-center text-[11px] text-zinc-700 -mt-2">
+        Enter to send · Shift+Enter for new line
+      </p>
     </div>
   );
 }

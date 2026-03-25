@@ -5,45 +5,49 @@ function NoteType({ id }: { id: string }) {
   const quickActions = [
     {
       path: "/create/topic",
-      label: "Create from Topic",
-      description: "Generate AI notes from any topic",
+      label: "From Topic",
+      description: "AI-generated notes",
       icon: Sparkles,
-      gradient: "bg-cyan-500",
+      color: "text-cyan-400",
+      bg: "bg-cyan-500/10 border-cyan-500/20",
+      hover: "hover:border-cyan-500/40 hover:bg-cyan-500/10",
     },
     {
       path: "/create/pdf",
-      label: "Upload PDF",
-      description: "Generate notes from PDF",
+      label: "From PDF",
+      description: "Upload & extract",
       icon: Upload,
-      gradient: "bg-purple-500",
+      color: "text-violet-400",
+      bg: "bg-violet-500/10 border-violet-500/20",
+      hover: "hover:border-violet-500/40 hover:bg-violet-500/10",
     },
     {
       path: "/create/youtube",
-      label: "YouTube Notes",
-      description: "Generate notes from videos",
+      label: "YouTube",
+      description: "From any video",
       icon: Youtube,
-      gradient: "bg-red-500",
+      color: "text-red-400",
+      bg: "bg-red-500/10 border-red-500/20",
+      hover: "hover:border-red-500/40 hover:bg-red-500/10",
     },
   ];
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full sm:w-auto">
       {quickActions.map((action) => (
         <Link
           key={action.path}
           to={`${action.path}/${id}`}
-          className="group relative overflow-hidden rounded-xl border border-border bg-card p-6 transition-all duration-300 hover:border-primary/50 hover:shadow-glow"
+          className={`group flex flex-col items-start gap-3 rounded-xl border border-slate-800 bg-slate-800/40 p-4 transition-all duration-200 ${action.hover} min-w-[140px]`}
         >
-          <div
-            className={`absolute top-0 right-0 h-24 w-24 ${action.gradient} opacity-10 blur-2xl transition-opacity group-hover:opacity-20`}
-          />
-          <div
-            className={`inline-flex h-12 w-12 items-center justify-center rounded-xl ${action.gradient} shadow-lg mb-4`}
-          >
-            <action.icon className="h-6 w-6" />
+          <div className={`flex items-center justify-center w-9 h-9 rounded-lg border ${action.bg}`}>
+            <action.icon className={`w-4 h-4 ${action.color}`} />
           </div>
-          <h3 className="font-semibold text-lg mb-1">{action.label}</h3>
-          <p className="text-sm text-muted-foreground">{action.description}</p>
-          <ArrowRight className="absolute bottom-6 right-6 h-5 w-5 text-muted-foreground opacity-0 transition-all group-hover:opacity-100 group-hover:translate-x-1" />
+          <div>
+            <p className="font-semibold text-slate-200 text-sm">{action.label}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{action.description}</p>
+          </div>
+          <ArrowRight className={`w-3.5 h-3.5 ${action.color} opacity-0 group-hover:opacity-100 transition-all group-hover:translate-x-0.5`} />
         </Link>
       ))}
     </div>
