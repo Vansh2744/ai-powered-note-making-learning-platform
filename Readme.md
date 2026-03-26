@@ -85,8 +85,8 @@
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-username/noteflow.git
-cd noteflow
+git clone https://github.com/Vansh2744/ai-powered-note-making-learning-platform.git
+cd ai-powered-note-making-learning-platform
 ```
 
 ### 2. Backend Setup
@@ -124,14 +124,14 @@ Interactive docs at `http://localhost:8000/docs`
 cd frontend
 
 # Install dependencies
-npm install
+bun install
 
 # Configure backend URL
 # Edit src/utils/backendUrl.ts:
 # export const backendUrl = 'http://localhost:8000/api/v1';
 
 # Start development server
-npm run dev
+bun run dev
 ```
 
 The app will be available at `http://localhost:5173`
