@@ -359,18 +359,6 @@ Every chat request is **strictly scoped** to the selected document via the `doc_
 
 ---
 
-## 🔧 Known Issues & Solutions
-
-| Issue | Cause | Fix Applied |
-|-------|-------|-------------|
-| `youtube-transcript-api` 422 error | `get_transcript()` removed in v1.x | Use instance API: `YouTubeTranscriptApi().fetch(video_id)` |
-| FastAPI 422 on `url` field | Pydantic v2 coerces `url` to `AnyUrl` | Added `model_config = {"arbitrary_types_allowed": True}` |
-| Axios drops body on redirect | HTTP 307 redirect strips POST body | Removed trailing slashes from all JSON-body endpoints |
-| Duplicate note embeddings | Embedding triggered on every selection | Idempotent embed endpoint checks for existing `source_note_id` |
-| SSE not working with Axios | Axios buffers full response | Switched streaming endpoints to native `Fetch` + `ReadableStream` |
-
----
-
 ## 🗺 Roadmap
 
 - [ ] Multi-turn chat memory (conversation history in RAG)
