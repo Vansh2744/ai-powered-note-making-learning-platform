@@ -181,8 +181,6 @@ noteflow/
 │   │   │   └── yt.py                  # /yt — YouTube note generation
 │   │   └── main.py                    # App factory, CORS, router registration
 │   ├── uploads/                       # Temporary PDF storage (auto-cleaned)
-│   ├── alembic/                       # Migration scripts
-│   ├── alembic.ini
 │   ├── requirements.txt
 │   └── .env.example
 │
