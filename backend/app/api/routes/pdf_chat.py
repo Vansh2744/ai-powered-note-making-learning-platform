@@ -88,10 +88,11 @@ async def file_upload(
 
 
 @router.get("/get-uploaded-files/{user_id}")
-async def get_files(user_id: UUID, db: Session = Depends(get_db)):
-    files = db.query(EmbeddedDocs).filter(EmbeddedDocs.user_id == user_id).all()
-
-    return files
+async def get_files(user_id: UUID, source_type: str = "pdf", db: Session = Depends(get_db)):
+    query = db.query(EmbeddedDocs).filter(EmbeddedDocs.user_id == user_id)
+    if source_type:
+        query = query.filter(EmbeddedDocs.source_type == source_type)
+    return query.all()
 
 
 @router.post("/chat-with-pdf/")

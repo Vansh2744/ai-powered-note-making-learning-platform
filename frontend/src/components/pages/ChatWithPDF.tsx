@@ -17,6 +17,7 @@ type UploadedFile = {
   id: string;
   doc_name: string;
   doc_id: string;
+  source_type: string | null;
 };
 
 type Message = {
@@ -52,8 +53,11 @@ export function ChatWithPDF() {
       const { data } = await axios.get(
         `${backendUrl}/get-uploaded-files/${user?.id}`,
       );
-      setUploadedFiles(data);
-      if (data.length > 0) setSelectedDocId(data[0].doc_id);
+      const pdfOnly = data.filter(
+        (f: UploadedFile) => f.source_type === "pdf" || f.source_type == null,
+      );
+      setUploadedFiles(pdfOnly);
+      if (pdfOnly.length > 0) setSelectedDocId(pdfOnly[0].doc_id);
     } catch (e) {
       console.error(e);
     }
